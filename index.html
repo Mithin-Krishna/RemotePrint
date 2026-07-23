@@ -1,0 +1,1850 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RemotePrint MVP</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-soft: #edf7f4;
+      --ink: #182126;
+      --muted: #627079;
+      --line: #dfe5e8;
+      --primary: #146b5d;
+      --primary-strong: #0f5146;
+      --primary-soft: #dff4ee;
+      --accent: #f4b942;
+      --accent-soft: #fff2c9;
+      --danger: #b42318;
+      --danger-soft: #ffe9e6;
+      --success: #157348;
+      --shadow: 0 22px 60px rgba(31, 48, 57, 0.12);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(20, 107, 93, 0.12), transparent 34rem),
+        linear-gradient(180deg, #fbfcfd 0%, var(--bg) 100%);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app-shell {
+      width: min(100%, 780px);
+      margin: 0 auto;
+      padding: 18px 14px 36px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 4px 2px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: var(--radius);
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 12px 30px rgba(20, 107, 93, 0.28);
+    }
+
+    .brand-mark svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .shop-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--primary-strong);
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .shop-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--success);
+      box-shadow: 0 0 0 4px rgba(21, 115, 72, 0.12);
+    }
+
+    .hero-strip {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      border-radius: var(--radius);
+      background: #113b35;
+      color: #ffffff;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-copy {
+      padding: 18px 16px 0;
+    }
+
+    .hero-copy h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 7vw, 2.2rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .hero-copy p {
+      max-width: 42rem;
+      margin: 9px 0 0;
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .scan-scene {
+      position: relative;
+      min-height: 154px;
+      padding: 0 16px 18px;
+    }
+
+    .counter {
+      position: absolute;
+      right: 16px;
+      bottom: 18px;
+      width: min(58%, 260px);
+      height: 104px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08)),
+        #174c43;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.18);
+    }
+
+    .counter::before {
+      content: "";
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 30px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .counter::after {
+      content: "";
+      position: absolute;
+      top: 20px;
+      right: 22px;
+      width: 54px;
+      height: 34px;
+      border-radius: 5px;
+      background: rgba(244, 185, 66, 0.86);
+      box-shadow: -76px 13px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .phone {
+      position: relative;
+      z-index: 1;
+      width: 104px;
+      height: 138px;
+      border: 8px solid #1f2e34;
+      border-radius: 24px;
+      background: #f9fbfb;
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.25);
+      transform: rotate(-7deg);
+    }
+
+    .phone::before {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      width: 28px;
+      height: 4px;
+      border-radius: 99px;
+      background: #c9d2d6;
+      transform: translateX(-50%);
+    }
+
+    .qr-art {
+      position: absolute;
+      top: 31px;
+      left: 18px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      width: 66px;
+      height: 66px;
+      padding: 6px;
+      border-radius: 7px;
+      background: #ffffff;
+    }
+
+    .qr-art span {
+      border-radius: 2px;
+      background: #17272c;
+    }
+
+    .qr-art span:nth-child(2),
+    .qr-art span:nth-child(4),
+    .qr-art span:nth-child(7),
+    .qr-art span:nth-child(10),
+    .qr-art span:nth-child(12),
+    .qr-art span:nth-child(16),
+    .qr-art span:nth-child(18),
+    .qr-art span:nth-child(21),
+    .qr-art span:nth-child(23),
+    .qr-art span:nth-child(26),
+    .qr-art span:nth-child(29),
+    .qr-art span:nth-child(32),
+    .qr-art span:nth-child(35),
+    .qr-art span:nth-child(37),
+    .qr-art span:nth-child(39),
+    .qr-art span:nth-child(42),
+    .qr-art span:nth-child(45),
+    .qr-art span:nth-child(48) {
+      opacity: 0;
+    }
+
+    .stepper-card,
+    .wizard-card,
+    .summary-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .stepper-card {
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .step-tab {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 8px;
+      border: 0;
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .step-tab[aria-current="step"] {
+      background: var(--primary-soft);
+      color: var(--primary-strong);
+    }
+
+    .step-tab:disabled {
+      cursor: not-allowed;
+      opacity: 0.58;
+    }
+
+    .step-number {
+      display: grid;
+      width: 26px;
+      height: 26px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 999px;
+      background: #eef2f3;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .step-tab[aria-current="step"] .step-number,
+    .step-tab.is-complete .step-number {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .step-label {
+      min-width: 0;
+      overflow: hidden;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wizard-card {
+      overflow: hidden;
+    }
+
+    .step-panel {
+      display: none;
+      padding: 16px;
+    }
+
+    .step-panel.is-active {
+      display: block;
+      animation: panelIn 220ms ease-out;
+    }
+
+    @keyframes panelIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 1ms !important;
+        scroll-behavior: auto !important;
+        transition-duration: 1ms !important;
+      }
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 15px;
+    }
+
+    .panel-heading h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .panel-heading p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+
+    .step-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #744f00;
+      font-size: 0.75rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .upload-actions {
+      display: grid;
+      gap: 10px;
+    }
+
+    .drive-button,
+    .primary-button,
+    .secondary-button,
+    .icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 46px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      font-weight: 800;
+      text-decoration: none;
+      transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+
+    .drive-button:active,
+    .primary-button:active,
+    .secondary-button:active,
+    .icon-button:active {
+      transform: translateY(1px);
+    }
+
+    .drive-button {
+      width: 100%;
+      border-color: #cfdbe0;
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: 0 10px 24px rgba(40, 57, 65, 0.08);
+    }
+
+    .drive-logo {
+      display: grid;
+      width: 25px;
+      height: 25px;
+      flex: 0 0 auto;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px;
+      transform: rotate(45deg);
+    }
+
+    .drive-logo span {
+      border-radius: 2px;
+    }
+
+    .drive-logo span:nth-child(1) {
+      background: #188038;
+    }
+
+    .drive-logo span:nth-child(2) {
+      background: #fbbc04;
+    }
+
+    .drive-logo span:nth-child(3) {
+      background: #1967d2;
+    }
+
+    .drive-logo span:nth-child(4) {
+      background: #34a853;
+    }
+
+    .file-field,
+    .form-field,
+    .range-field {
+      display: grid;
+      gap: 7px;
+    }
+
+    label,
+    .field-label,
+    legend {
+      color: var(--ink);
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.35;
+    }
+
+    input[type="file"],
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 10px 12px;
+      outline-color: var(--primary);
+    }
+
+    input[type="file"] {
+      padding: 9px;
+      color: var(--muted);
+    }
+
+    input:disabled {
+      background: #f0f3f4;
+      color: #839099;
+    }
+
+    fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .radio-stack,
+    .radio-grid {
+      display: grid;
+      gap: 9px;
+      margin-top: 8px;
+    }
+
+    .radio-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 46px;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+    }
+
+    .choice:has(input:checked) {
+      border-color: rgba(20, 107, 93, 0.5);
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 1px rgba(20, 107, 93, 0.18);
+    }
+
+    .choice input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      flex: 0 0 auto;
+    }
+
+    .choice span {
+      min-width: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .notice {
+      display: none;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 11px 12px;
+      border-radius: var(--radius);
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .notice.is-visible {
+      display: flex;
+    }
+
+    .notice-warning {
+      border: 1px solid rgba(180, 35, 24, 0.22);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .notice-info {
+      border: 1px solid rgba(20, 107, 93, 0.2);
+      background: var(--primary-soft);
+      color: var(--primary-strong);
+    }
+
+    .notice svg {
+      width: 19px;
+      height: 19px;
+      flex: 0 0 auto;
+      margin-top: 1px;
+    }
+
+    .doc-preview {
+      display: none;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfcfd;
+    }
+
+    .doc-preview.is-visible {
+      display: grid;
+    }
+
+    .doc-icon {
+      position: relative;
+      width: 44px;
+      height: 56px;
+      border: 2px solid #d2dde1;
+      border-radius: 7px;
+      background:
+        linear-gradient(135deg, #ffffff 0 70%, #dce7eb 70% 100%);
+    }
+
+    .doc-icon::before,
+    .doc-icon::after {
+      content: "";
+      position: absolute;
+      left: 9px;
+      right: 9px;
+      height: 4px;
+      border-radius: 99px;
+      background: #b6c5cb;
+    }
+
+    .doc-icon::before {
+      top: 20px;
+    }
+
+    .doc-icon::after {
+      top: 31px;
+      right: 16px;
+    }
+
+    .doc-name {
+      margin: 0;
+      overflow-wrap: anywhere;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .doc-meta {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .counter-control {
+      display: grid;
+      grid-template-columns: 46px 1fr 46px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-button {
+      min-height: 46px;
+      padding: 0;
+      border-color: var(--line);
+      background: #ffffff;
+      color: var(--primary-strong);
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .icon-button:disabled {
+      color: #99a5aa;
+      cursor: not-allowed;
+      background: #f2f5f6;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 56px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+    }
+
+    .switch-copy {
+      min-width: 0;
+    }
+
+    .switch-title {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .switch-note {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 54px;
+      height: 30px;
+      flex: 0 0 auto;
+    }
+
+    .switch input {
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #cbd6da;
+      transition: background 160ms ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.18);
+      transition: transform 160ms ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--primary);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(24px);
+    }
+
+    .summary-card {
+      display: grid;
+      gap: 13px;
+      padding: 13px;
+      background: #fbfcfd;
+      box-shadow: none;
+    }
+
+    .price-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .price-row:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .price-row strong {
+      color: var(--ink);
+      font-size: 0.95rem;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .total-amount {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px;
+      border-radius: var(--radius);
+      background: #113b35;
+      color: #ffffff;
+    }
+
+    .total-amount span {
+      display: block;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .total-amount strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 1.9rem;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .upi-link-preview {
+      overflow-wrap: anywhere;
+      padding: 10px;
+      border-radius: var(--radius);
+      background: #f0f3f4;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    .footer-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .primary-button {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 14px 26px rgba(20, 107, 93, 0.2);
+    }
+
+    .primary-button:hover {
+      background: var(--primary-strong);
+    }
+
+    .primary-button:disabled {
+      background: #aebabe;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .secondary-button {
+      width: 100%;
+      border-color: var(--line);
+      background: #ffffff;
+      color: var(--primary-strong);
+    }
+
+    .secondary-button:hover,
+    .drive-button:hover,
+    .icon-button:hover:not(:disabled) {
+      border-color: rgba(20, 107, 93, 0.45);
+      box-shadow: 0 10px 22px rgba(20, 107, 93, 0.1);
+    }
+
+    .button-icon {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(10, 21, 24, 0.58);
+    }
+
+    .modal-backdrop.is-visible {
+      display: flex;
+    }
+
+    .modal {
+      width: min(100%, 440px);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+      animation: modalIn 180ms ease-out;
+    }
+
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal-body {
+      padding: 20px;
+      text-align: center;
+    }
+
+    .success-ring {
+      display: grid;
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      place-items: center;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--success);
+    }
+
+    .success-ring svg {
+      width: 36px;
+      height: 36px;
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-size: 1.24rem;
+      letter-spacing: 0;
+    }
+
+    .modal p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .job-card {
+      display: grid;
+      gap: 8px;
+      margin: 16px 0;
+      padding: 12px;
+      border-radius: var(--radius);
+      background: #f5f8f9;
+      text-align: left;
+    }
+
+    .job-card div {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .job-card strong {
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      z-index: 40;
+      width: min(calc(100% - 28px), 420px);
+      padding: 11px 13px;
+      border-radius: var(--radius);
+      background: #182126;
+      color: #ffffff;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+      font-size: 0.86rem;
+      text-align: center;
+      transform: translate(-50%, 130%);
+      transition: transform 180ms ease;
+    }
+
+    .toast.is-visible {
+      transform: translate(-50%, 0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        padding: 26px 20px 44px;
+      }
+
+      .hero-strip {
+        grid-template-columns: 1.1fr 0.9fr;
+        align-items: end;
+      }
+
+      .hero-copy {
+        padding: 22px 0 22px 22px;
+      }
+
+      .scan-scene {
+        min-height: 190px;
+        padding: 22px;
+      }
+
+      .phone {
+        width: 116px;
+        height: 154px;
+      }
+
+      .qr-art {
+        top: 36px;
+        left: 21px;
+        width: 74px;
+        height: 74px;
+      }
+
+      .counter {
+        right: 22px;
+        bottom: 22px;
+        height: 116px;
+      }
+
+      .step-panel {
+        padding: 20px;
+      }
+
+      .upload-actions {
+        grid-template-columns: 1fr 1fr;
+        align-items: end;
+      }
+
+      .form-row,
+      .radio-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .footer-actions {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .footer-actions .primary-button:only-child {
+        grid-column: 1 / -1;
+      }
+
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar" aria-label="RemotePrint print shop session">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9V3h12v6"></path>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <path d="M6 14h12v7H6z"></path>
+          </svg>
+        </div>
+        <div>
+          <p class="brand-title">RemotePrint</p>
+          <p class="brand-subtitle">QR session ready</p>
+        </div>
+      </div>
+      <div class="shop-pill" aria-label="Connected to City Print Hub">
+        <span class="shop-dot" aria-hidden="true"></span>
+        City Print Hub
+      </div>
+    </header>
+
+    <section class="hero-strip" aria-label="QR print shop session">
+      <div class="hero-copy">
+        <h1>Print from your phone in minutes.</h1>
+        <p>Upload a PDF, set the print options, pay by UPI, and send the job to the counter.</p>
+      </div>
+      <div class="scan-scene" aria-hidden="true">
+        <div class="phone">
+          <div class="qr-art">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="counter"></div>
+      </div>
+    </section>
+
+    <section class="stepper-card" aria-label="Order steps">
+      <div class="stepper">
+        <button class="step-tab" type="button" data-step-tab="0" aria-current="step">
+          <span class="step-number">1</span>
+          <span class="step-label">Upload</span>
+        </button>
+        <button class="step-tab" type="button" data-step-tab="1" disabled>
+          <span class="step-number">2</span>
+          <span class="step-label">Settings</span>
+        </button>
+        <button class="step-tab" type="button" data-step-tab="2" disabled>
+          <span class="step-number">3</span>
+          <span class="step-label">Pay</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="wizard-card" aria-live="polite">
+      <article class="step-panel is-active" data-step-panel="0">
+        <div class="panel-heading">
+          <div>
+            <h2>Upload document</h2>
+            <p>Maximum 10 pages per QR print job.</p>
+          </div>
+          <span class="step-chip">Step 1</span>
+        </div>
+
+        <div class="grid">
+          <div class="upload-actions">
+            <button class="drive-button" type="button" id="driveButton">
+              <span class="drive-logo" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+              Import from Google Drive
+            </button>
+            <div class="file-field">
+              <label for="pdfFile">Upload PDF</label>
+              <input id="pdfFile" type="file" accept="application/pdf,.pdf">
+            </div>
+          </div>
+
+          <div class="doc-preview" id="docPreview">
+            <div class="doc-icon" aria-hidden="true"></div>
+            <div>
+              <p class="doc-name" id="docName">No document selected</p>
+              <p class="doc-meta" id="docMeta">Waiting for PDF</p>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="pageCount">Detected pages</label>
+            <input id="pageCount" type="number" min="1" max="99" placeholder="Enter page count after upload">
+            <span class="hint">For this prototype, the PDF page count is mocked and can be edited.</span>
+          </div>
+
+          <div class="notice notice-warning" id="pageWarning" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path>
+              <path d="M12 9v4"></path>
+              <path d="M12 17h.01"></path>
+            </svg>
+            <span>Documents above 10 pages cannot be submitted. Reduce the page count or choose another PDF.</span>
+          </div>
+
+          <div class="notice notice-info" id="uploadHint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 16v-4"></path>
+              <path d="M12 8h.01"></path>
+            </svg>
+            <span>Select a PDF or simulate a Drive import to begin.</span>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="primary-button" type="button" id="toSettingsButton" disabled>Continue to Settings</button>
+        </div>
+      </article>
+
+      <article class="step-panel" data-step-panel="1">
+        <div class="panel-heading">
+          <div>
+            <h2>Print settings</h2>
+            <p>Choose how the print job should be prepared.</p>
+          </div>
+          <span class="step-chip">Step 2</span>
+        </div>
+
+        <div class="grid">
+          <div class="form-field">
+            <label for="copies">Number of copies</label>
+            <div class="counter-control">
+              <button class="icon-button" type="button" id="decreaseCopies" aria-label="Decrease copies">-</button>
+              <input id="copies" type="number" min="1" value="1" inputmode="numeric">
+              <button class="icon-button" type="button" id="increaseCopies" aria-label="Increase copies">+</button>
+            </div>
+          </div>
+
+          <fieldset>
+            <legend>Page range</legend>
+            <div class="radio-grid">
+              <label class="choice" for="rangeAll">
+                <input id="rangeAll" type="radio" name="pageRange" value="all" checked>
+                <span>All Pages</span>
+              </label>
+              <label class="choice" for="rangeOdd">
+                <input id="rangeOdd" type="radio" name="pageRange" value="odd">
+                <span>Odd Pages Only</span>
+              </label>
+              <label class="choice" for="rangeEven">
+                <input id="rangeEven" type="radio" name="pageRange" value="even">
+                <span>Even Pages Only</span>
+              </label>
+              <label class="choice" for="rangeCustom">
+                <input id="rangeCustom" type="radio" name="pageRange" value="custom">
+                <span>Custom Range</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="range-field">
+            <label for="customRange">Custom range</label>
+            <input id="customRange" type="text" placeholder="1-5" disabled>
+            <span class="hint">Use pages within the uploaded document.</span>
+          </div>
+
+          <div class="notice notice-warning" id="rangeWarning" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path>
+              <path d="M12 9v4"></path>
+              <path d="M12 17h.01"></path>
+            </svg>
+            <span id="rangeWarningText">Enter a valid page range.</span>
+          </div>
+
+          <fieldset>
+            <legend>Sides</legend>
+            <div class="radio-stack">
+              <label class="choice" for="sideSingle">
+                <input id="sideSingle" type="radio" name="sides" value="single" checked>
+                <span>Print One Side</span>
+              </label>
+              <label class="choice" for="sideManualDouble">
+                <input id="sideManualDouble" type="radio" name="sides" value="manual-double">
+                <span>Manually Print Double Side</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="nup">Pages per sheet</label>
+              <select id="nup">
+                <option value="1">1 page per sheet</option>
+                <option value="2">2 pages per sheet</option>
+                <option value="4">4 pages per sheet</option>
+                <option value="6">6 pages per sheet</option>
+                <option value="8">8 pages per sheet</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="margins">Margins</label>
+              <select id="margins">
+                <option value="default">Default</option>
+                <option value="minimum">Minimum</option>
+                <option value="custom">Custom</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <span class="switch-copy">
+              <span class="switch-title" id="collationLabel">Collated</span>
+              <span class="switch-note" id="collationNote">Sets print order by copy.</span>
+            </span>
+            <label class="switch" aria-labelledby="collationLabel" aria-describedby="collationNote">
+              <input id="collated" type="checkbox" checked>
+              <span class="slider" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="secondary-button" type="button" data-back-button>Back</button>
+          <button class="primary-button" type="button" id="toPaymentButton">Review Price</button>
+        </div>
+      </article>
+
+      <article class="step-panel" data-step-panel="2">
+        <div class="panel-heading">
+          <div>
+            <h2>Payment</h2>
+            <p>Review the amount before opening your UPI app.</p>
+          </div>
+          <span class="step-chip">Step 3</span>
+        </div>
+
+        <div class="summary-card" aria-label="Price calculation">
+          <div class="price-list">
+            <div class="price-row">
+              <span>Document pages</span>
+              <strong id="summaryDocPages">0</strong>
+            </div>
+            <div class="price-row">
+              <span>Selected range pages</span>
+              <strong id="summaryRangePages">0</strong>
+            </div>
+            <div class="price-row">
+              <span>Copies</span>
+              <strong id="summaryCopies">1</strong>
+            </div>
+            <div class="price-row">
+              <span>Total pages to print</span>
+              <strong id="summaryTotalPages">0</strong>
+            </div>
+            <div class="price-row">
+              <span>Rate</span>
+              <strong>&#8377;2/page</strong>
+            </div>
+          </div>
+          <div class="total-amount">
+            <div>
+              <span>Total amount</span>
+              <strong id="summaryAmount">&#8377;0</strong>
+            </div>
+            <span id="summarySettings">Single side - 1-up</span>
+          </div>
+          <div class="upi-link-preview" id="upiPreview">upi://pay?pa=dummyvpa@upi&amp;pn=RemotePrint&amp;am=0&amp;cu=INR</div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="secondary-button" type="button" data-back-button>Back</button>
+          <button class="primary-button" type="button" id="payButton">
+            <svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <path d="M2 10h20"></path>
+            </svg>
+            Proceed to Pay
+          </button>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="paymentModal" role="dialog" aria-modal="true" aria-labelledby="paymentTitle" aria-describedby="paymentMessage">
+    <div class="modal">
+      <div class="modal-body">
+        <div class="success-ring" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5"></path>
+          </svg>
+        </div>
+        <h2 id="paymentTitle">Print Job Submitted successfully!</h2>
+        <p id="paymentMessage">Payment received and your file has joined the shop queue.</p>
+        <div class="job-card" aria-label="Submitted print job details">
+          <div>
+            <span>Job ID</span>
+            <strong id="jobId">RP-0000</strong>
+          </div>
+          <div>
+            <span>Amount paid</span>
+            <strong id="jobAmount">&#8377;0</strong>
+          </div>
+          <div>
+            <span>Queue time</span>
+            <strong id="queueTime">5 minutes</strong>
+          </div>
+        </div>
+        <button class="primary-button" type="button" id="newJobButton">Start New Print Job</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const MAX_PAGES = 10;
+    const PRICE_PER_PAGE = 2;
+
+    const state = {
+      currentStep: 0,
+      documentName: "",
+      documentSource: "",
+      pageCount: 0,
+      copies: 1,
+      rangeMode: "all",
+      customRange: "",
+      sides: "single",
+      nup: "1",
+      margins: "default",
+      collated: true,
+      selectedRangePages: 0,
+      totalPagesToPrint: 0,
+      totalAmount: 0,
+      upiUrl: ""
+    };
+
+    const els = {
+      tabs: Array.from(document.querySelectorAll("[data-step-tab]")),
+      panels: Array.from(document.querySelectorAll("[data-step-panel]")),
+      driveButton: document.getElementById("driveButton"),
+      pdfFile: document.getElementById("pdfFile"),
+      pageCount: document.getElementById("pageCount"),
+      pageWarning: document.getElementById("pageWarning"),
+      uploadHint: document.getElementById("uploadHint"),
+      docPreview: document.getElementById("docPreview"),
+      docName: document.getElementById("docName"),
+      docMeta: document.getElementById("docMeta"),
+      toSettingsButton: document.getElementById("toSettingsButton"),
+      copies: document.getElementById("copies"),
+      decreaseCopies: document.getElementById("decreaseCopies"),
+      increaseCopies: document.getElementById("increaseCopies"),
+      rangeInputs: Array.from(document.querySelectorAll("input[name='pageRange']")),
+      customRange: document.getElementById("customRange"),
+      rangeWarning: document.getElementById("rangeWarning"),
+      rangeWarningText: document.getElementById("rangeWarningText"),
+      sideInputs: Array.from(document.querySelectorAll("input[name='sides']")),
+      nup: document.getElementById("nup"),
+      margins: document.getElementById("margins"),
+      collated: document.getElementById("collated"),
+      collationLabel: document.getElementById("collationLabel"),
+      collationNote: document.getElementById("collationNote"),
+      toPaymentButton: document.getElementById("toPaymentButton"),
+      summaryDocPages: document.getElementById("summaryDocPages"),
+      summaryRangePages: document.getElementById("summaryRangePages"),
+      summaryCopies: document.getElementById("summaryCopies"),
+      summaryTotalPages: document.getElementById("summaryTotalPages"),
+      summaryAmount: document.getElementById("summaryAmount"),
+      summarySettings: document.getElementById("summarySettings"),
+      upiPreview: document.getElementById("upiPreview"),
+      payButton: document.getElementById("payButton"),
+      paymentModal: document.getElementById("paymentModal"),
+      jobId: document.getElementById("jobId"),
+      jobAmount: document.getElementById("jobAmount"),
+      queueTime: document.getElementById("queueTime"),
+      newJobButton: document.getElementById("newJobButton"),
+      toast: document.getElementById("toast"),
+      backButtons: Array.from(document.querySelectorAll("[data-back-button]"))
+    };
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("is-visible");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => {
+        els.toast.classList.remove("is-visible");
+      }, 2400);
+    }
+
+    function clampInteger(value, min, max) {
+      const parsed = Number.parseInt(value, 10);
+      if (Number.isNaN(parsed)) {
+        return min;
+      }
+      return Math.min(Math.max(parsed, min), max);
+    }
+
+    function estimatePagesFromFile(file) {
+      if (!file) {
+        return 0;
+      }
+      const sizeBucket = Math.max(1, Math.ceil(file.size / 180000));
+      return Math.min(10, sizeBucket);
+    }
+
+    function setDocument(name, source, pages) {
+      state.documentName = name;
+      state.documentSource = source;
+      state.pageCount = pages;
+      els.pageCount.value = pages ? String(pages) : "";
+      updateAll();
+    }
+
+    function parseCustomRange(input, pageCount) {
+      const raw = input.trim();
+      const pages = new Set();
+
+      if (!raw) {
+        return { valid: false, count: 0, message: "Enter a page range such as 1-5." };
+      }
+
+      const parts = raw.split(",").map((part) => part.trim()).filter(Boolean);
+
+      if (!parts.length) {
+        return { valid: false, count: 0, message: "Enter a page range such as 1-5." };
+      }
+
+      for (const part of parts) {
+        const rangeMatch = part.match(/^(\d+)\s*-\s*(\d+)$/);
+        const singleMatch = part.match(/^\d+$/);
+
+        if (rangeMatch) {
+          const start = Number.parseInt(rangeMatch[1], 10);
+          const end = Number.parseInt(rangeMatch[2], 10);
+
+          if (start > end) {
+            return { valid: false, count: 0, message: "Range start cannot be greater than range end." };
+          }
+
+          if (start < 1 || end > pageCount) {
+            return { valid: false, count: 0, message: `Use pages from 1 to ${pageCount}.` };
+          }
+
+          for (let page = start; page <= end; page += 1) {
+            pages.add(page);
+          }
+        } else if (singleMatch) {
+          const page = Number.parseInt(part, 10);
+
+          if (page < 1 || page > pageCount) {
+            return { valid: false, count: 0, message: `Use pages from 1 to ${pageCount}.` };
+          }
+
+          pages.add(page);
+        } else {
+          return { valid: false, count: 0, message: "Use numbers, commas, or ranges such as 1-5." };
+        }
+      }
+
+      return { valid: pages.size > 0, count: pages.size, message: "" };
+    }
+
+    function getRangePageCount() {
+      if (!state.pageCount) {
+        return { valid: false, count: 0, message: "Upload a document first." };
+      }
+
+      if (state.rangeMode === "all") {
+        return { valid: true, count: state.pageCount, message: "" };
+      }
+
+      if (state.rangeMode === "odd") {
+        return { valid: true, count: Math.ceil(state.pageCount / 2), message: "" };
+      }
+
+      if (state.rangeMode === "even") {
+        const count = Math.floor(state.pageCount / 2);
+        return {
+          valid: count > 0,
+          count,
+          message: count > 0 ? "" : "This document has no even pages."
+        };
+      }
+
+      return parseCustomRange(state.customRange, state.pageCount);
+    }
+
+    function canProceedFromUpload() {
+      return state.pageCount >= 1 && state.pageCount <= MAX_PAGES && Boolean(state.documentName);
+    }
+
+    function getMaxReachableStep() {
+      if (!canProceedFromUpload()) {
+        return 0;
+      }
+
+      return getRangePageCount().valid ? 2 : 1;
+    }
+
+    function updateStepper() {
+      const maxReachableStep = getMaxReachableStep();
+
+      els.tabs.forEach((tab, index) => {
+        tab.setAttribute("aria-current", index === state.currentStep ? "step" : "false");
+        tab.classList.toggle("is-complete", index < state.currentStep);
+        tab.disabled = index > maxReachableStep;
+      });
+
+      els.panels.forEach((panel, index) => {
+        panel.classList.toggle("is-active", index === state.currentStep);
+      });
+    }
+
+    function updateUploadStep() {
+      const hasDocument = Boolean(state.documentName);
+      const exceedsLimit = state.pageCount > MAX_PAGES;
+      const missingPageCount = hasDocument && state.pageCount < 1;
+
+      els.docPreview.classList.toggle("is-visible", hasDocument);
+      els.uploadHint.classList.toggle("is-visible", !hasDocument);
+      els.pageWarning.classList.toggle("is-visible", exceedsLimit || missingPageCount);
+
+      if (hasDocument) {
+        els.docName.textContent = state.documentName;
+        els.docMeta.textContent = `${state.documentSource} - ${state.pageCount || "No"} page${state.pageCount === 1 ? "" : "s"} detected`;
+      }
+
+      if (missingPageCount) {
+        els.pageWarning.querySelector("span").textContent = "Enter the PDF page count before continuing.";
+      } else {
+        els.pageWarning.querySelector("span").textContent = "Documents above 10 pages cannot be submitted. Reduce the page count or choose another PDF.";
+      }
+
+      els.toSettingsButton.disabled = !canProceedFromUpload();
+    }
+
+    function updateSettingsStep() {
+      const rangeResult = getRangePageCount();
+      const showRangeWarning = state.rangeMode === "custom" && !rangeResult.valid;
+
+      els.customRange.disabled = state.rangeMode !== "custom";
+      els.rangeWarning.classList.toggle("is-visible", showRangeWarning);
+      els.rangeWarningText.textContent = rangeResult.message || "Enter a valid page range.";
+      els.toPaymentButton.disabled = !rangeResult.valid;
+      els.decreaseCopies.disabled = state.copies <= 1;
+      els.copies.value = String(state.copies);
+      els.collationLabel.textContent = state.collated ? "Collated" : "Uncollated";
+      els.collationNote.textContent = state.collated ? "Sets print order by copy." : "Prints each page in grouped batches.";
+    }
+
+    function updatePricing() {
+      const rangeResult = getRangePageCount();
+      state.selectedRangePages = rangeResult.valid ? rangeResult.count : 0;
+      state.totalPagesToPrint = state.selectedRangePages * state.copies;
+      state.totalAmount = state.totalPagesToPrint * PRICE_PER_PAGE;
+      state.upiUrl = `upi://pay?pa=dummyvpa@upi&pn=RemotePrint&am=${state.totalAmount}&cu=INR`;
+
+      els.summaryDocPages.textContent = String(state.pageCount || 0);
+      els.summaryRangePages.textContent = String(state.selectedRangePages);
+      els.summaryCopies.textContent = String(state.copies);
+      els.summaryTotalPages.textContent = String(state.totalPagesToPrint);
+      els.summaryAmount.textContent = `\u20b9${state.totalAmount}`;
+      els.summarySettings.textContent = `${state.sides === "single" ? "Single side" : "Manual double side"} - ${state.nup}-up`;
+      els.upiPreview.textContent = state.upiUrl;
+      els.payButton.disabled = state.totalAmount < PRICE_PER_PAGE;
+    }
+
+    function updateAll() {
+      updateUploadStep();
+      updateSettingsStep();
+      updatePricing();
+      updateStepper();
+    }
+
+    function goToStep(step) {
+      if (step === 1 && !canProceedFromUpload()) {
+        showToast("Upload a PDF with 10 pages or fewer first.");
+        return;
+      }
+
+      const rangeResult = getRangePageCount();
+      if (step === 2 && (!canProceedFromUpload() || !rangeResult.valid)) {
+        showToast(rangeResult.message || "Check the print settings before payment.");
+        return;
+      }
+
+      state.currentStep = step;
+      updateAll();
+      document.querySelector(".wizard-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function syncFormState() {
+      state.pageCount = Number.parseInt(els.pageCount.value, 10) || 0;
+      state.copies = clampInteger(els.copies.value, 1, 999);
+      state.rangeMode = els.rangeInputs.find((input) => input.checked)?.value || "all";
+      state.customRange = els.customRange.value;
+      state.sides = els.sideInputs.find((input) => input.checked)?.value || "single";
+      state.nup = els.nup.value;
+      state.margins = els.margins.value;
+      state.collated = els.collated.checked;
+    }
+
+    function submitPayment() {
+      updatePricing();
+      if (state.totalAmount < PRICE_PER_PAGE) {
+        showToast("Choose at least one printable page before paying.");
+        return;
+      }
+
+      const queueEstimate = Math.max(4, Math.min(18, 3 + Math.ceil(state.totalPagesToPrint / 2)));
+      const jobSuffix = String(Math.floor(1000 + Math.random() * 9000));
+
+      els.jobId.textContent = `RP-${jobSuffix}`;
+      els.jobAmount.textContent = `\u20b9${state.totalAmount}`;
+      els.queueTime.textContent = `${queueEstimate} minutes`;
+      els.paymentModal.classList.add("is-visible");
+
+      window.setTimeout(() => {
+        window.location.href = state.upiUrl;
+      }, 120);
+    }
+
+    function resetJob() {
+      state.currentStep = 0;
+      state.documentName = "";
+      state.documentSource = "";
+      state.pageCount = 0;
+      state.copies = 1;
+      state.rangeMode = "all";
+      state.customRange = "";
+      state.sides = "single";
+      state.nup = "1";
+      state.margins = "default";
+      state.collated = true;
+      state.selectedRangePages = 0;
+      state.totalPagesToPrint = 0;
+      state.totalAmount = 0;
+      state.upiUrl = "";
+
+      els.pdfFile.value = "";
+      els.pageCount.value = "";
+      els.copies.value = "1";
+      els.rangeInputs.forEach((input) => {
+        input.checked = input.value === "all";
+      });
+      els.customRange.value = "";
+      els.sideInputs.forEach((input) => {
+        input.checked = input.value === "single";
+      });
+      els.nup.value = "1";
+      els.margins.value = "default";
+      els.collated.checked = true;
+      els.paymentModal.classList.remove("is-visible");
+      updateAll();
+    }
+
+    els.driveButton.addEventListener("click", () => {
+      setDocument("Drive_import_admit-card.pdf", "Google Drive", 8);
+      showToast("Google Drive import simulated.");
+    });
+
+    els.pdfFile.addEventListener("change", (event) => {
+      const file = event.target.files?.[0];
+      if (!file) {
+        return;
+      }
+
+      setDocument(file.name, "Local PDF", estimatePagesFromFile(file));
+      showToast("PDF selected. Page count is mocked for this prototype.");
+    });
+
+    els.pageCount.addEventListener("input", () => {
+      syncFormState();
+      updateAll();
+    });
+
+    els.toSettingsButton.addEventListener("click", () => {
+      goToStep(1);
+    });
+
+    els.toPaymentButton.addEventListener("click", () => {
+      syncFormState();
+      goToStep(2);
+    });
+
+    els.tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const step = Number.parseInt(tab.dataset.stepTab, 10);
+        if (!tab.disabled) {
+          goToStep(step);
+        }
+      });
+    });
+
+    els.backButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        goToStep(Math.max(0, state.currentStep - 1));
+      });
+    });
+
+    els.decreaseCopies.addEventListener("click", () => {
+      state.copies = Math.max(1, state.copies - 1);
+      updateAll();
+    });
+
+    els.increaseCopies.addEventListener("click", () => {
+      state.copies += 1;
+      updateAll();
+    });
+
+    els.copies.addEventListener("input", () => {
+      syncFormState();
+      updateAll();
+    });
+
+    els.rangeInputs.forEach((input) => {
+      input.addEventListener("change", () => {
+        syncFormState();
+        if (state.rangeMode === "custom") {
+          els.customRange.focus();
+        }
+        updateAll();
+      });
+    });
+
+    els.customRange.addEventListener("input", () => {
+      syncFormState();
+      updateAll();
+    });
+
+    els.sideInputs.forEach((input) => {
+      input.addEventListener("change", () => {
+        syncFormState();
+        updateAll();
+      });
+    });
+
+    els.nup.addEventListener("change", () => {
+      syncFormState();
+      updateAll();
+    });
+
+    els.margins.addEventListener("change", () => {
+      syncFormState();
+      updateAll();
+    });
+
+    els.collated.addEventListener("change", () => {
+      syncFormState();
+      updateAll();
+    });
+
+    els.payButton.addEventListener("click", submitPayment);
+
+    els.newJobButton.addEventListener("click", () => {
+      resetJob();
+      showToast("Ready for a new QR print job.");
+    });
+
+    els.paymentModal.addEventListener("click", (event) => {
+      if (event.target === els.paymentModal) {
+        els.paymentModal.classList.remove("is-visible");
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        els.paymentModal.classList.remove("is-visible");
+      }
+    });
+
+    updateAll();
+  </script>
+</body>
+</html>
